@@ -3,50 +3,47 @@ stages:
 
 teste-oidc:
   stage: teste
-  image: docker:24.0.5-cli
+  image: docker:23.0.0-cli
   services:
-    - name: docker:24.0.5-dind
-      command: ["--experimental"]
+    - docker:dind
   variables:
     DOCKER_HOST: tcp://docker:2375/
     DOCKER_TLS_CERTDIR: ""
-
   script:
-  
-    - apk add --no-cache curl bash
 
-  
-    - docker --version
-    - docker compose version
-
-
-    - echo "Subindo containers..."
     - docker compose up -d
-
-    
-    - echo "Aguardando 30 segundos para os containers ficarem prontos..."
+    - echo "Aguardando containers iniciarem..."
     - sleep 30
 
-    # Testa SPs
-    - echo "Testando SP domínio A..."
-    - curl -f http://localhost:8000 || (echo "SP domínio A não respondeu!" && exit 1)
+   
+    - apk add --no-cache jq
 
-    - echo "Testando SP domínio B..."
-    - curl -f http://localhost:8001 || (echo "SP domínio B não respondeu!" && exit 1)
+    
+    - echo "Testando SP dominio A..."
+    - curl -f http://sp-dominio-a:8000 || (echo "SP dominio A não respondeu!" && exit 1)
 
-    # Testa login OIDC
+    - echo "Testando SP dominio B..."
+    - curl -f http://sp-dominio-b:8000 || (echo "SP dominio B não respondeu!" && exit 1)
+
+    
     - echo "Testando login Dominio A..."
-    - curl -s -X POST "http://localhost:8081/realms/dominio-a/protocol/openid-connect/token" \
+    - TOKEN_A=$(curl -s -X POST "http://keycloak-dominio-a:8080/realms/dominio-a/protocol/openid-connect/token" \
         -d "client_id=sp-dominio-a" \
         -d "grant_type=password" \
         -d "username=user-a" \
-        -d "password=senha123" || (echo "Login Dominio A falhou!" && exit 1)
+        -d "password=senha123" | jq -r '.access_token')
+
+    - if [ -z "$TOKEN_A" ] || [ "$TOKEN_A" = "null" ]; then echo "Login Dominio A falhou!" && exit 1; else echo "Login Dominio A OK"; fi
 
     - echo "Testando login Dominio B..."
-    - curl -s -X POST "http://localhost:8082/realms/dominio-b/protocol/openid-connect/token" \
+    - TOKEN_B=$(curl -s -X POST "http://keycloak-dominio-b:8080/realms/dominio-b/protocol/openid-connect/token" \
         -d "client_id=sp-dominio-b" \
         -d "grant_type=password" \
         -d "username=user-b" \
-        -d "password=senha123" || (echo "Login Dominio B falhou!" && exit 1)
+        -d "password=senha123" | jq -r '.access_token')
 
-    - echo "Todos os testes OIDC passaram!"
+    - if [ -z "$TOKEN_B" ] || [ "$TOKEN_B" = "null" ]; then echo "Login Dominio B falhou!" && exit 1; else echo "Login Dominio B OK"; fi
+
+    
+    - echo "Token Dominio A: ${TOKEN_A:0:20}..."
+    - echo "Token Dominio B: ${TOKEN_B:0:20}..."
