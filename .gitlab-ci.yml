@@ -15,18 +15,19 @@ teste-oidc:
     - docker-compose up -d
     - sleep 30
     - docker ps -a
-    - export IP_SP_A=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' projetobolsa-sp-dominio-a-1)
-    - export IP_SP_B=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' projetobolsa-sp-dominio-b-1)
-    - export IP_KC_A=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' projetobolsa-keycloak-dominio-a-1)
-    - export IP_KC_B=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' projetobolsa-keycloak-dominio-b-1)
-    - echo "IP SP A: $IP_SP_A"
-    - echo "IP SP B: $IP_SP_B"
-    - echo "IP KC A: $IP_KC_A"
-    - echo "IP KC B: $IP_KC_B"
-    - curl -f http://$IP_SP_A:8000 || exit 1
-    - curl -f http://$IP_SP_B:8000 || exit 1
-    - curl -f http://$IP_KC_A:8080 || exit 1
-    - curl -f http://$IP_KC_B:8080 || exit 1
-    - echo "Todos os testes passaram!"
+    - |
+        IP_SP_A=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' projetobolsa-sp-dominio-a-1)
+        IP_SP_B=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' projetobolsa-sp-dominio-b-1)
+        IP_KC_A=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' projetobolsa-keycloak-dominio-a-1)
+        IP_KC_B=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' projetobolsa-keycloak-dominio-b-1)
+        echo "IP SP A: $IP_SP_A"
+        echo "IP SP B: $IP_SP_B"
+        echo "IP KC A: $IP_KC_A"
+        echo "IP KC B: $IP_KC_B"
+        curl -f http://$IP_SP_A:8000 || exit 1
+        curl -f http://$IP_SP_B:8000 || exit 1
+        curl -f http://$IP_KC_A:8080 || exit 1
+        curl -f http://$IP_KC_B:8080 || exit 1
+        echo "Todos os testes passaram!"
   after_script:
     - docker-compose down
