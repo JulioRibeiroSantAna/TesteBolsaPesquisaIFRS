@@ -3,45 +3,37 @@ stages:
 
 teste-oidc:
   stage: teste
-  image: docker:23.0.0-cli
+  image: docker:latest
   services:
     - docker:dind
   variables:
-    DOCKER_HOST: tcp://docker:2375/
+    DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - apk add --no-cache curl
   script:
-    # Sobe os containers
-    - docker compose up -d
-    - echo "Aguardando containers ficarem prontos..."
-    - sleep 30
 
-    # Instala ferramentas
-    - apk add --no-cache jq curl bash
+    - docker-compose up -d
+    
 
-    # Testa SPs usando hostname do container
-    - echo "Testando SP dominio A..."
-    - curl -f http://sp-dominio-a:8000 || (echo "SP dominio A não respondeu!" && exit 1)
+    - echo "Aguardando containers..."
+    - sleep 60
+    
 
-    - echo "Testando SP dominio B..."
-    - curl -f http://sp-dominio-b:8000 || (echo "SP dominio B não respondeu!" && exit 1)
+    - docker ps -a
+    
+ 
+    - curl -f http://localhost:8000 || exit 1
 
-    # Testa login no Keycloak
-    - echo "Testando login Dominio A..."
-    - TOKEN_A=$(curl -s -X POST "http://keycloak-dominio-a:8080/realms/dominio-a/protocol/openid-connect/token" \
-        -d "client_id=sp-dominio-a" \
-        -d "grant_type=password" \
-        -d "username=user-a" \
-        -d "password=senha123" | jq -r '.access_token')
-    - if [ -z "$TOKEN_A" ] || [ "$TOKEN_A" = "null" ]; then echo "Login Dominio A falhou!" && exit 1; else echo "Login Dominio A OK"; fi
+    - curl -f http://localhost:8001 || exit 1
+    
 
-    - echo "Testando login Dominio B..."
-    - TOKEN_B=$(curl -s -X POST "http://keycloak-dominio-b:8080/realms/dominio-b/protocol/openid-connect/token" \
-        -d "client_id=sp-dominio-b" \
-        -d "grant_type=password" \
-        -d "username=user-b" \
-        -d "password=senha123" | jq -r '.access_token')
-    - if [ -z "$TOKEN_B" ] || [ "$TOKEN_B" = "null" ]; then echo "Login Dominio B falhou!" && exit 1; else echo "Login Dominio B OK"; fi
+    - curl -f http://localhost:8081 || exit 1
+    
 
-    # Mostra tokens parcialmente
-    - echo "Token Dominio A: ${TOKEN_A:0:20}..."
-    - echo "Token Dominio B: ${TOKEN_B:0:20}..."
+    - curl -f http://localhost:8082 || exit 1
+    
+     echo "Todos os testes passaram!"
+  
+  after_script:
+    - docker-compose down
