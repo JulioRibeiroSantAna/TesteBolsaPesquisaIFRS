@@ -15,17 +15,15 @@ teste-oidc:
     - echo "Aguardando containers iniciarem..."
     - sleep 30
 
-   
-    - apk add --no-cache jq
+ 
+    - apk add --no-cache jq curl bash
 
-    
     - echo "Testando SP dominio A..."
     - curl -f http://sp-dominio-a:8000 || (echo "SP dominio A não respondeu!" && exit 1)
 
     - echo "Testando SP dominio B..."
     - curl -f http://sp-dominio-b:8000 || (echo "SP dominio B não respondeu!" && exit 1)
 
-    
     - echo "Testando login Dominio A..."
     - TOKEN_A=$(curl -s -X POST "http://keycloak-dominio-a:8080/realms/dominio-a/protocol/openid-connect/token" \
         -d "client_id=sp-dominio-a" \
@@ -44,6 +42,5 @@ teste-oidc:
 
     - if [ -z "$TOKEN_B" ] || [ "$TOKEN_B" = "null" ]; then echo "Login Dominio B falhou!" && exit 1; else echo "Login Dominio B OK"; fi
 
-    
     - echo "Token Dominio A: ${TOKEN_A:0:20}..."
     - echo "Token Dominio B: ${TOKEN_B:0:20}..."
