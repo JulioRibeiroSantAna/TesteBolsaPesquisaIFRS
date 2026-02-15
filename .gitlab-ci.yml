@@ -3,11 +3,12 @@ stages:
 
 teste-oidc:
   stage: teste
-  image: docker:stable
+  image: docker:23.0.0-cli
   services:
     - docker:dind
   script:
     # sobe os containers
+    - docker compose up
     - docker compose version
     - docker compose config
     - echo "Aguardando containers iniciarem..."
