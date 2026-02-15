@@ -2,6 +2,7 @@ stages:
   - teste
 
 teste-oidc:
+  stage: teste
   image: docker:stable
   services:
     - docker:dind
