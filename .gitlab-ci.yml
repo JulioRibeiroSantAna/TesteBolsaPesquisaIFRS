@@ -8,7 +8,7 @@ teste-oidc:
     - docker:dind
   script:
     # sobe os containers
-    - docker-compose up -d
+    - docker compose up -d
     - echo "Aguardando containers iniciarem..."
     - sleep 30
 
