@@ -3,35 +3,38 @@ stages:
 
 teste-oidc:
   stage: teste
-  image: docker:24.0.5-cli  # Docker CLI atualizado
+  image: docker:24.0.5-cli
   services:
-    - name: docker:24.0.5-dind  # daemon compatível
-      command: ["--experimental"]  # necessário para Compose moderno
+    - name: docker:24.0.5-dind
+      command: ["--experimental"]
   variables:
-    DOCKER_HOST: tcp://docker:2375/  # conecta CLI ao daemon
-    DOCKER_TLS_CERTDIR: ""           # desativa TLS para simplificar
+    DOCKER_HOST: tcp://docker:2375/
+    DOCKER_TLS_CERTDIR: ""
 
   script:
-    # Verifica versão do Docker e Compose
+  
+    - apk add --no-cache curl bash
+
+  
     - docker --version
     - docker compose version
 
-    # Sobe os containers do seu docker-compose
+
     - echo "Subindo containers..."
     - docker compose up -d
 
-    # Espera os containers inicializarem
+    
     - echo "Aguardando 30 segundos para os containers ficarem prontos..."
     - sleep 30
 
-    # Testa se os SPs estão respondendo
+    # Testa SPs
     - echo "Testando SP domínio A..."
     - curl -f http://localhost:8000 || (echo "SP domínio A não respondeu!" && exit 1)
 
     - echo "Testando SP domínio B..."
     - curl -f http://localhost:8001 || (echo "SP domínio B não respondeu!" && exit 1)
 
-    # Teste de login OIDC para cada domínio
+    # Testa login OIDC
     - echo "Testando login Dominio A..."
     - curl -s -X POST "http://localhost:8081/realms/dominio-a/protocol/openid-connect/token" \
         -d "client_id=sp-dominio-a" \
