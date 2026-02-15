@@ -1,0 +1,33 @@
+stages:
+  - teste
+
+teste-oidc:
+  image: docker:stable
+  services:
+    - docker:dind
+  script:
+    # sobe os containers
+    - docker compose up -d
+    - echo "Aguardando containers iniciarem..."
+    - sleep 30
+
+    # Testa os SPs 
+    - echo "Testando SP dominio A..."
+    - curl -f http://localhost:8000 || (echo "SP dominio A não respondeu!" && exit 1)
+    - echo "Testando SP dominio B..."
+    - curl -f http://localhost:8001 || (echo "SP dominio B não respondeu!" && exit 1)
+
+    # 3. Teste login (usuário e senha)
+    - echo "Testando login Dominio A..."
+    - curl -X POST "http://localhost:8081/realms/dominio-a/protocol/openid-connect/token" \
+        -d "client_id=sp-dominio-a" \
+        -d "grant_type=password" \
+        -d "username=user-a" \
+        -d "password=senha123"
+
+    - echo "Testando login Dominio B..."
+    - curl -X POST "http://localhost:8082/realms/dominio-b/protocol/openid-connect/token" \
+        -d "client_id=sp-dominio-b" \
+        -d "grant_type=password" \
+        -d "username=user-b" \
+        -d "password=senha123"
