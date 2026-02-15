@@ -3,34 +3,47 @@ stages:
 
 teste-oidc:
   stage: teste
-  image: docker:23.0.0-cli
+  image: docker:24.0.5-cli  # Docker CLI atualizado
   services:
-    - docker:dind
+    - name: docker:24.0.5-dind  # daemon compatível
+      command: ["--experimental"]  # necessário para Compose moderno
+  variables:
+    DOCKER_HOST: tcp://docker:2375/  # conecta CLI ao daemon
+    DOCKER_TLS_CERTDIR: ""           # desativa TLS para simplificar
+
   script:
-    # sobe os containers
-    - docker compose up
+    # Verifica versão do Docker e Compose
+    - docker --version
     - docker compose version
-    - docker compose config
-    - echo "Aguardando containers iniciarem..."
+
+    # Sobe os containers do seu docker-compose
+    - echo "Subindo containers..."
+    - docker compose up -d
+
+    # Espera os containers inicializarem
+    - echo "Aguardando 30 segundos para os containers ficarem prontos..."
     - sleep 30
 
-    # Testa os SPs 
-    - echo "Testando SP dominio A..."
-    - curl -f http://localhost:8000 || (echo "SP dominio A não respondeu!" && exit 1)
-    - echo "Testando SP dominio B..."
-    - curl -f http://localhost:8001 || (echo "SP dominio B não respondeu!" && exit 1)
+    # Testa se os SPs estão respondendo
+    - echo "Testando SP domínio A..."
+    - curl -f http://localhost:8000 || (echo "SP domínio A não respondeu!" && exit 1)
 
-    # 3. Teste login (usuário e senha)
+    - echo "Testando SP domínio B..."
+    - curl -f http://localhost:8001 || (echo "SP domínio B não respondeu!" && exit 1)
+
+    # Teste de login OIDC para cada domínio
     - echo "Testando login Dominio A..."
-    - curl -X POST "http://localhost:8081/realms/dominio-a/protocol/openid-connect/token" \
+    - curl -s -X POST "http://localhost:8081/realms/dominio-a/protocol/openid-connect/token" \
         -d "client_id=sp-dominio-a" \
         -d "grant_type=password" \
         -d "username=user-a" \
-        -d "password=senha123"
+        -d "password=senha123" || (echo "Login Dominio A falhou!" && exit 1)
 
     - echo "Testando login Dominio B..."
-    - curl -X POST "http://localhost:8082/realms/dominio-b/protocol/openid-connect/token" \
+    - curl -s -X POST "http://localhost:8082/realms/dominio-b/protocol/openid-connect/token" \
         -d "client_id=sp-dominio-b" \
         -d "grant_type=password" \
         -d "username=user-b" \
-        -d "password=senha123"
+        -d "password=senha123" || (echo "Login Dominio B falhou!" && exit 1)
+
+    - echo "Todos os testes OIDC passaram!"
